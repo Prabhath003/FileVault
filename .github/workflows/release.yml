@@ -25,7 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv venv && uv pip install -e ".[all]" --group dev
+      - run: uv sync --locked --all-extras
       - run: uv run --no-sync pytest
 
   build:

@@ -70,14 +70,18 @@ class RefreshToken(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)  # JWT "jti"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     family_id: Mapped[str] = mapped_column(String(36), index=True)
-    expires_at: Mapped[datetime] = mapped_column(UTCDateTime)
+    expires_at: Mapped[datetime] = mapped_column(UTCDateTime, index=True)
     revoked_at: Mapped[datetime | None] = mapped_column(UTCDateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime, default=utcnow)
 
 
 class File(Base):
     __tablename__ = "files"
-    __table_args__ = (Index("ix_files_owner_folder_name", "owner_id", "folder", "name"),)
+    __table_args__ = (
+        Index("ix_files_owner_folder_name", "owner_id", "folder", "name"),
+        # Serves the default listing: owner + not-deleted/trashed, ordered by name.
+        Index("ix_files_owner_deleted_name", "owner_id", "deleted_at", "name"),
+    )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)

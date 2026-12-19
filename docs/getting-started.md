@@ -69,5 +69,6 @@ Interactive API docs are at `/docs` when `FILEVAULT_DOCS_ENABLED=true`.
 | `filevault rotate-keys` | Re-wrap data keys under the active master key |
 | `filevault verify [--limit N]` | Decrypt stored files and check checksums |
 | `filevault purge-trash` | Permanently delete expired trashed files |
+| `filevault prune` | Delete expired refresh tokens and audit events past retention |
 | `filevault export-openapi` | Write the OpenAPI schema |
 | `filevault version` | Print the version |

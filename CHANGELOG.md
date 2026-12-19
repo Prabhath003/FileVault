@@ -5,6 +5,17 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `filevault prune` and `FILEVAULT_AUDIT_RETENTION_DAYS` to bound refresh-token and audit tables.
+- `FILEVAULT_DATABASE_POOL_SIZE` / `FILEVAULT_DATABASE_MAX_OVERFLOW`.
+- Composite index for file listings and an index on refresh-token expiry (migration `0002`).
+- `uv.lock` and a hash-pinned `requirements.txt`; CI verifies they are current and audits them.
+
+### Changed
+- Request middleware is now pure ASGI (no buffering of streamed downloads).
+- Failed uploads remove the stored blob; concurrent version uploads return `409 conflict`.
+- Docker image installs dependencies with `--require-hashes`.
+
 ## [1.0.0] - 2026-12-19
 
 ### Added

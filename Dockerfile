@@ -4,10 +4,13 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /build
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
+# Dependencies first: this layer is cached until requirements.txt (hash-pinned) changes.
+COPY requirements.txt ./
+RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt
 COPY pyproject.toml README.md LICENSE alembic.ini ./
 COPY src ./src
 COPY migrations ./migrations
-RUN pip install --no-cache-dir ".[s3,postgres]"
+RUN pip install --no-cache-dir --no-deps .
 
 FROM python:3.12-slim AS runtime
 ARG VERSION=dev

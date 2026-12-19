@@ -14,10 +14,12 @@ from typing import Any, cast
 
 from sqlalchemy import func, select, update
 from sqlalchemy.engine import CursorResult
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from filevault.container import Container
 from filevault.errors import (
+    ConflictError,
     IntegrityFailureError,
     NotFoundError,
     PayloadTooLargeError,
@@ -154,6 +156,44 @@ class FileService:
         finally:
             tmp.unlink(missing_ok=True)
 
+        try:
+            return self._record_version(
+                session,
+                user,
+                file,
+                name=name,
+                folder=folder,
+                content_type=content_type,
+                size=size,
+                sha256=sha.hexdigest(),
+                storage_key=storage_key,
+                data_key=data_key,
+                ip=ip,
+            )
+        except BaseException as exc:
+            # The blob is already stored but its metadata will not be committed: remove it so
+            # failures never leave unreferenced ciphertext behind (the transaction, including
+            # the quota reservation, is rolled back by the session dependency).
+            self._delete_blob(storage_key)
+            if isinstance(exc, IntegrityError):
+                raise ConflictError("the file was modified concurrently; retry the upload") from exc
+            raise
+
+    def _record_version(
+        self,
+        session: Session,
+        user: User,
+        file: File | None,
+        *,
+        name: str,
+        folder: str,
+        content_type: str,
+        size: int,
+        sha256: str,
+        storage_key: str,
+        data_key: bytes,
+        ip: str | None,
+    ) -> File:
         wrapped = self.c.keyring.wrap(data_key)
         if file is None:
             file = File(owner_id=user.id, name=name, folder=folder, content_type=content_type)
@@ -165,7 +205,7 @@ class FileService:
             file_id=file.id,
             number=number,
             size=size,
-            sha256=sha.hexdigest(),
+            sha256=sha256,
             storage_key=storage_key,
             wrapped_key=wrapped.ciphertext,
             master_key_id=wrapped.master_key_id,

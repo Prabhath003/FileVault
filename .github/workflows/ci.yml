@@ -25,7 +25,12 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           enable-cache: true
-      - run: uv venv && uv pip install -e ".[all]" --group dev
+      - name: Lockfile and pinned requirements are up to date
+        run: |
+          uv lock --check
+          uv export --no-dev --all-extras --no-emit-project --format requirements-txt -o /tmp/req.txt
+          diff <(grep -v '^#' /tmp/req.txt) <(grep -v '^#' requirements.txt) || { echo "run: make lock"; exit 1; }
+      - run: uv sync --locked --all-extras
       - run: uv run --no-sync ruff check .
       - run: uv run --no-sync ruff format --check .
       - run: uv run --no-sync mypy
@@ -43,7 +48,7 @@ jobs:
         with:
           enable-cache: true
           python-version: ${{ matrix.python }}
-      - run: uv venv && uv pip install -e ".[all]" --group dev
+      - run: uv sync --locked --all-extras
       - run: uv run --no-sync pytest --cov --cov-report=xml --cov-report=term-missing
       - uses: actions/upload-artifact@v4
         if: matrix.python == '3.12'
@@ -72,7 +77,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv venv && uv pip install -e ".[all]"
+      - run: uv sync --locked --all-extras --no-dev
       - name: Upgrade to head
         run: uv run --no-sync filevault migrate
       - name: Downgrade to base and upgrade again
@@ -98,8 +103,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
-      - run: uv venv && uv pip install -e ".[all]" pip-audit
-      - run: uv run --no-sync pip-audit --skip-editable
+      - name: Audit the hash-pinned runtime dependency set
+        run: uvx pip-audit --require-hashes --disable-pip -r requirements.txt
 
   package:
     name: Build package & image

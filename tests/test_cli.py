@@ -58,3 +58,34 @@ def test_migrate_creates_missing_sqlite_directory(
     get_settings.cache_clear()
     assert runner.invoke(app, ["migrate"]).exit_code == 0
     assert nested.exists()
+
+
+def test_prune_removes_expired_tokens_and_old_audit_only(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    from filevault.config import get_settings
+    from filevault.container import Container
+    from filevault.models import AuditEvent, RefreshToken, User
+
+    assert runner.invoke(app, ["migrate"]).exit_code == 0
+    now = datetime.now(UTC)
+    c = Container.build(get_settings())
+    with c.db.session() as s:
+        s.add(User(id="u1", email="a@b.c", password_hash="x", quota_bytes=1))
+        s.flush()
+        for jti, delta in (("old", -1), ("live", 1)):
+            s.add(
+                RefreshToken(
+                    id=jti, user_id="u1", family_id="f", expires_at=now + timedelta(days=delta)
+                )
+            )
+        s.add(AuditEvent(action="old", created_at=now - timedelta(days=400)))
+        s.add(AuditEvent(action="new", created_at=now - timedelta(days=1)))
+    c.db.dispose()
+    out = runner.invoke(app, ["prune"]).output
+    assert "refresh_tokens: 1" in out and "audit_events: 1" in out
+    c = Container.build(get_settings())
+    with c.db.session() as s:
+        assert [t.id for t in s.query(RefreshToken)] == ["live"]
+        assert [e.action for e in s.query(AuditEvent)] == ["new"]
+    c.db.dispose()

@@ -31,7 +31,9 @@ def _sqlite_pragmas(dbapi_connection: Any, _record: Any) -> None:
     cursor.close()
 
 
-def build_engine(url: str, echo: bool = False) -> Engine:
+def build_engine(
+    url: str, echo: bool = False, pool_size: int = 10, max_overflow: int = 20
+) -> Engine:
     kwargs: dict[str, Any] = {"echo": echo, "future": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
@@ -40,8 +42,8 @@ def build_engine(url: str, echo: bool = False) -> Engine:
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
     else:
         kwargs["pool_pre_ping"] = True
-        kwargs["pool_size"] = 10
-        kwargs["max_overflow"] = 20
+        kwargs["pool_size"] = pool_size
+        kwargs["max_overflow"] = max_overflow
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
         event.listen(engine, "connect", _sqlite_pragmas)
@@ -51,8 +53,10 @@ def build_engine(url: str, echo: bool = False) -> Engine:
 class Database:
     """Owns the engine and session factory for one application instance."""
 
-    def __init__(self, url: str, echo: bool = False) -> None:
-        self.engine = build_engine(url, echo)
+    def __init__(
+        self, url: str, echo: bool = False, pool_size: int = 10, max_overflow: int = 20
+    ) -> None:
+        self.engine = build_engine(url, echo, pool_size, max_overflow)
         self.session_factory = sessionmaker(self.engine, expire_on_commit=False, autoflush=False)
 
     @contextmanager

@@ -53,6 +53,21 @@ wrapped keys in the database are rewritten; stored files are untouched. Once
 `users` → `files` → `file_versions` (one wrapped key and one blob each) · `share_links` ·
 `refresh_tokens` · `audit_events`.
 
+## Engineering notes
+
+* **Pure ASGI middleware** for request IDs, security headers, metrics and access logs, so streamed
+  downloads are never buffered or wrapped by `BaseHTTPMiddleware`.
+* **Constant-memory streaming** for uploads, encryption and downloads; large files cost O(chunk) RAM.
+* **Atomic quota accounting** with a conditional `UPDATE`, no read-modify-write race.
+* **Failure cleanup:** if metadata cannot be committed after the blob is stored, the blob is deleted and
+  the quota reservation rolls back with the transaction. Concurrent version uploads yield `409`.
+* **Indexes** match the hot queries (`owner, deleted_at, name` for listings; token expiry for pruning).
+* **Bounded tables:** `filevault prune` removes expired refresh tokens and old audit events. Revoked but
+  unexpired refresh tokens are kept on purpose so token replay can be detected.
+* **Reproducible builds:** `uv.lock` pins everything; the image installs from a hash-pinned
+  `requirements.txt` (`pip --require-hashes`), audited with `pip-audit` in CI.
+* Low-cardinality metrics: labels use route *templates*, never raw URLs or IDs.
+
 ## Known limits
 
 * The rate limiter is in-process; with several replicas the effective limit is per replica. Add
@@ -60,5 +75,7 @@ wrapped keys in the database are rewritten; stored files are untouched. Once
 * SQLite supports a single writer; use PostgreSQL for concurrent deployments.
 * Quota accounting and blob writes are not one transaction. A crash between them can leave an
   orphaned blob; it is harmless (encrypted, unreferenced) and not counted against quota.
+* Downloads do not support HTTP `Range` requests yet (chunked encryption makes it possible; not implemented).
+* The file list loads each file's versions (capped by `FILEVAULT_MAX_VERSIONS_PER_FILE`); very large pages with many versions cost more.
 * Share downloads count when they start, not when they finish.
 * File names, sizes and folder structure are stored unencrypted in the database.

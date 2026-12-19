@@ -4,6 +4,7 @@ import hashlib
 import os
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 
 from filevault.config import Settings
@@ -255,3 +256,53 @@ def test_verify_clean_and_key_rotation(tmp_path: Path) -> None:
         container = app3.state.container
         with container.db.session() as s:
             assert FileService(container).verify_integrity(s) == []
+
+
+def test_failed_metadata_write_leaves_no_blob_and_no_quota(
+    client: TestClient, alice: dict[str, str], settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from filevault.services.files import FileService
+
+    def boom(*_a: object, **_k: object) -> None:
+        raise RuntimeError("db exploded")
+
+    monkeypatch.setattr(FileService, "_prune_versions", boom)
+    plain = TestClient(client.app, raise_server_exceptions=False)
+    r = plain.post(f"{API}/files", headers=alice, files={"file": ("a.txt", b"payload")})
+    assert r.status_code == 500
+    assert not [p for p in Path(settings.storage_local_path).rglob("*") if p.is_file()]
+    assert client.get(f"{API}/auth/me", headers=alice).json()["used_bytes"] == 0
+    assert client.get(f"{API}/files", headers=alice).json()["total"] == 0
+
+
+def test_concurrent_version_conflict_is_409(
+    client: TestClient, alice: dict[str, str], settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from filevault.services.files import FileService
+
+    fid = upload(client, alice, b"one")["id"]
+    original = FileService._record_version
+
+    def racing(self: FileService, session, user, file, **kw):  # type: ignore[no-untyped-def]
+        # Simulate another request having already created version 2.
+        if file is not None:
+            from filevault.models import FileVersion
+
+            session.add(
+                FileVersion(
+                    file_id=file.id,
+                    number=2,
+                    size=0,
+                    sha256="0" * 64,
+                    storage_key="race/x",
+                    wrapped_key=b"x",
+                    master_key_id="k1",
+                )
+            )
+            session.flush()
+        return original(self, session, user, file, **kw)
+
+    monkeypatch.setattr(FileService, "_record_version", racing)
+    r = client.put(f"{API}/files/{fid}/content", headers=alice, files={"file": ("a.txt", b"two")})
+    assert r.status_code == 409
+    assert len([p for p in Path(settings.storage_local_path).rglob("*") if p.is_file()]) == 1

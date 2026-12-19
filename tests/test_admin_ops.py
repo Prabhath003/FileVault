@@ -67,7 +67,8 @@ def test_health_ready_metrics(client: TestClient) -> None:
         "storage": "ok",
     }
     client.get("/healthz")
-    assert b"filevault_http_requests_total" in client.get("/metrics").content
+    metrics = client.get("/metrics").text
+    assert 'filevault_http_requests_total{method="GET",route="/healthz",status="200"}' in metrics
 
 
 def test_readiness_degrades_when_storage_down(client: TestClient, monkeypatch) -> None:  # type: ignore[no-untyped-def]

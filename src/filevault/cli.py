@@ -119,6 +119,16 @@ def purge_trash() -> None:
     typer.echo(f"purged {count} file(s)")
 
 
+@app.command()
+def prune() -> None:
+    """Delete expired refresh tokens and audit events past their retention period."""
+    from filevault.services.maintenance import prune as run_prune
+
+    with _container() as c, c.db.session() as session:
+        counts = run_prune(session, c.settings.audit_retention_days)
+    typer.echo(", ".join(f"{k}: {v}" for k, v in counts.items()))
+
+
 @app.command("create-admin")
 def create_admin(
     email: str,

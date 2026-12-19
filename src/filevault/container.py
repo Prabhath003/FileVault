@@ -23,7 +23,12 @@ class Container:
     def build(cls, settings: Settings, storage: StorageBackend | None = None) -> Container:
         return cls(
             settings=settings,
-            db=Database(settings.database_url, settings.database_echo),
+            db=Database(
+                settings.database_url,
+                settings.database_echo,
+                settings.database_pool_size,
+                settings.database_max_overflow,
+            ),
             storage=storage or build_storage(settings),
             keyring=Keyring(settings.parsed_master_keys(), settings.active_master_key_id),
             tokens=TokenService(

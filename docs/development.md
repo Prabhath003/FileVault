@@ -2,13 +2,14 @@
 
 ```bash
 git clone https://github.com/Prabhath003/FileVault && cd FileVault
-make install            # uv venv + editable install + dev tools
+make install            # uv sync --locked: exact, reproducible toolchain
 source .venv/bin/activate
 make check              # ruff, mypy --strict, pytest with coverage (≥ 90 %)
 make run                # dev server with reload
 ```
 
-Python 3.11+ is required. Tests use SQLite and a temporary directory; S3 is mocked with `moto`.
+After changing dependencies in `pyproject.toml` run `make lock` and commit both `uv.lock` and
+`requirements.txt` (CI fails if they are stale). Python 3.11+ is required. Tests use SQLite and a temporary directory; S3 is mocked with `moto`.
 
 ## Database migrations
 

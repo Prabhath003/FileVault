@@ -31,6 +31,8 @@ Database and blobs may be slightly out of step; `filevault verify` after a resto
 3. `filevault migrate` (the container does this automatically).
 4. Check `/readyz`.
 
+Run migrations from a single place (one job or one replica) when several replicas share a database; they are idempotent but not designed to race.
+
 Rollback: restore the backup and previous version; migrations are not guaranteed to be reversible against live data.
 
 ## Scheduled jobs
@@ -39,7 +41,7 @@ Run from cron / a Kubernetes CronJob / a compose sidecar:
 
 | Schedule | Command |
 |---|---|
-| Daily | `filevault purge-trash` |
+| Daily | `filevault purge-trash` and `filevault prune` |
 | Weekly | `filevault verify --limit 1000` |
 
 ## Monitoring

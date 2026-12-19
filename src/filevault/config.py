@@ -68,6 +68,8 @@ class Settings(BaseSettings):
     # ---- database
     database_url: str = "sqlite:///./data/filevault.db"
     database_echo: bool = False
+    database_pool_size: int = Field(default=10, ge=1)
+    database_max_overflow: int = Field(default=20, ge=0)
 
     # ---- security
     secret_key: SecretStr = SecretStr("")
@@ -85,6 +87,7 @@ class Settings(BaseSettings):
     default_quota_bytes: int = Field(default=10 * 1024**3, ge=0)
     encryption_chunk_bytes: int = Field(default=64 * 1024, ge=1024, le=16 * 1024 * 1024)
     trash_retention_days: int = Field(default=30, ge=0)
+    audit_retention_days: int = Field(default=365, ge=0)
     max_versions_per_file: int = Field(default=20, ge=1)
     share_max_ttl_seconds: int = Field(default=30 * 24 * 3600, gt=0)
 

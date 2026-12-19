@@ -21,6 +21,8 @@ misconfiguration is caught immediately rather than at the first upload.
 | `FILEVAULT_TRUSTED_PROXIES` | *(empty)* | Comma-separated proxy IPs (or `*`) whose `X-Forwarded-For` is trusted for client IPs. |
 | `FILEVAULT_DATABASE_URL` | `sqlite:///./data/filevault.db` | SQLAlchemy URL. `sqlite:///path` or `postgresql+psycopg://user:pw@host/db`. |
 | `FILEVAULT_DATABASE_ECHO` | `false` | Log all SQL (debugging only). |
+| `FILEVAULT_DATABASE_POOL_SIZE` | `10` | Connection pool size (PostgreSQL). Size so `workers × (pool + overflow)` stays below the server's `max_connections`. |
+| `FILEVAULT_DATABASE_MAX_OVERFLOW` | `20` | Extra connections allowed beyond the pool under burst load. |
 | `FILEVAULT_SECRET_KEY` | *(none)* | **Required.** ≥ 32 characters; signs JWTs. Generate with `filevault generate-secret`. |
 | `FILEVAULT_MASTER_KEYS` | *(none)* | **Required.** `id:base64key[,id:base64key…]`, each key 32 bytes. Generate with `filevault generate-key`. |
 | `FILEVAULT_ACTIVE_MASTER_KEY_ID` | *(unset)* | Key used to wrap new data keys. Required when more than one master key is configured. |
@@ -34,6 +36,7 @@ misconfiguration is caught immediately rather than at the first upload.
 | `FILEVAULT_DEFAULT_QUOTA_BYTES` | `10737418240` | Quota given to new users (all versions count). |
 | `FILEVAULT_ENCRYPTION_CHUNK_BYTES` | `65536` | Plaintext bytes per authenticated encryption chunk (1 KiB – 16 MiB). |
 | `FILEVAULT_TRASH_RETENTION_DAYS` | `30` | Days a trashed file is kept before `filevault purge-trash` deletes it. |
+| `FILEVAULT_AUDIT_RETENTION_DAYS` | `365` | `filevault prune` deletes audit events older than this. `0` keeps them forever. |
 | `FILEVAULT_MAX_VERSIONS_PER_FILE` | `20` | Older versions beyond this are deleted automatically. |
 | `FILEVAULT_SHARE_MAX_TTL_SECONDS` | `2592000` | Upper bound on share-link lifetime; "never expires" is capped to this. |
 | `FILEVAULT_STORAGE_BACKEND` | `local` | `local` or `s3`. |

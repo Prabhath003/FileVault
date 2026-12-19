@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import logging
-import time
-import uuid
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from prometheus_client import Counter, Histogram
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from filevault import __version__
@@ -22,21 +19,11 @@ from filevault.config import Settings, get_settings
 from filevault.container import Container
 from filevault.errors import AppError, RateLimitedError
 from filevault.logging import configure_logging, request_id_var
+from filevault.middleware import ObservabilityMiddleware
 from filevault.ratelimit import RateLimiter
 from filevault.storage import StorageBackend
 
 log = logging.getLogger("filevault.access")
-
-REQUESTS = Counter("filevault_http_requests_total", "HTTP requests", ["method", "route", "status"])
-LATENCY = Histogram("filevault_http_request_seconds", "HTTP request latency", ["method", "route"])
-
-SECURITY_HEADERS = {
-    "X-Content-Type-Options": "nosniff",
-    "X-Frame-Options": "DENY",
-    "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
-    "Cross-Origin-Resource-Policy": "same-origin",
-}
 
 
 def _error(
@@ -88,41 +75,7 @@ def create_app(settings: Settings | None = None, storage: StorageBackend | None 
             expose_headers=["X-Request-ID", "Content-Disposition", "ETag"],
         )
 
-    @app.middleware("http")
-    async def observe(request: Request, call_next: Any) -> Response:
-        rid = request.headers.get("x-request-id", "")
-        if not (0 < len(rid) <= 64 and rid.replace("-", "").isalnum()):
-            rid = uuid.uuid4().hex
-        token = request_id_var.set(rid)
-        start = time.perf_counter()
-        status_code = 500
-        try:
-            response: Response = await call_next(request)
-            status_code = response.status_code
-        finally:
-            elapsed = time.perf_counter() - start
-            route = getattr(request.scope.get("route"), "path", "unmatched")
-            REQUESTS.labels(request.method, route, str(status_code)).inc()
-            LATENCY.labels(request.method, route).observe(elapsed)
-            if route not in {"/healthz", "/readyz", "/metrics"}:
-                log.info(
-                    "request",
-                    extra={
-                        "method": request.method,
-                        "path": request.url.path,
-                        "status": status_code,
-                        "duration_ms": round(elapsed * 1000, 1),
-                    },
-                )
-            request_id_var.reset(token)
-        response.headers["X-Request-ID"] = rid
-        for key, value in SECURITY_HEADERS.items():
-            response.headers.setdefault(key, value)
-        if request.url.scheme == "https":
-            response.headers.setdefault(
-                "Strict-Transport-Security", "max-age=63072000; includeSubDomains"
-            )
-        return response
+    app.add_middleware(ObservabilityMiddleware)
 
     @app.exception_handler(AppError)
     async def handle_app_error(_: Request, exc: AppError) -> JSONResponse:
