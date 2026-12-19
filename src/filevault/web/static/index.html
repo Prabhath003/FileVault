@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>FileVault</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" type="module" defer></script>
+</head>
+<body>
+  <section id="auth" class="auth card" hidden>
+    <h1>🔐 FileVault</h1>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" id="tab-login" aria-selected="true">Sign in</button>
+      <button type="button" role="tab" id="tab-register" aria-selected="false">Create account</button>
+    </div>
+    <form id="auth-form">
+      <label for="email">Email</label>
+      <input id="email" type="email" autocomplete="username" required>
+      <label for="password">Password</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+      <p class="muted" id="auth-hint" hidden>At least 12 characters with upper and lower case letters and a digit or symbol. The first account becomes the administrator.</p>
+      <p class="error" id="auth-error" role="alert"></p>
+      <button class="primary" id="auth-submit" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <header class="bar">
+      <h1>🔐 FileVault</h1>
+      <div class="spacer"></div>
+      <div class="quota"><span id="quota-text"></span><progress id="quota-bar" max="100" value="0"></progress></div>
+      <span class="muted" id="user-email"></span>
+      <button type="button" id="logout">Sign out</button>
+    </header>
+    <main>
+      <div class="tabs">
+        <button type="button" id="view-files" aria-selected="true">Files</button>
+        <button type="button" id="view-trash" aria-selected="false">Trash</button>
+      </div>
+      <div class="toolbar">
+        <input id="search" type="text" placeholder="Search by name" aria-label="Search by name">
+        <button type="button" id="upload-btn" class="primary">Upload</button>
+        <button type="button" id="new-folder">New folder</button>
+        <input id="file-input" type="file" multiple hidden>
+      </div>
+      <nav class="crumbs" id="crumbs" aria-label="Folder path"></nav>
+      <div class="drop" id="drop">Drop files here to upload to this folder</div>
+      <div class="uploads" id="uploads"></div>
+      <div class="card" id="listing"></div>
+      <div class="pager" id="pager"></div>
+    </main>
+  </div>
+  <dialog id="dialog"></dialog>
+</body>
+</html>

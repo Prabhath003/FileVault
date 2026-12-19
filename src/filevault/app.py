@@ -5,12 +5,14 @@ from __future__ import annotations
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, RedirectResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from filevault import __version__
@@ -38,6 +40,16 @@ def _error(
         }
     }
     return JSONResponse(body, status_code=status)
+
+
+def mount_ui(app: FastAPI) -> None:
+    """Serve the bundled single-page web UI at ``/ui`` (and redirect ``/`` to it)."""
+    static_dir = Path(__file__).parent / "web" / "static"
+    app.mount("/ui", StaticFiles(directory=static_dir, html=True), name="ui")
+
+    @app.get("/", include_in_schema=False)
+    def root() -> RedirectResponse:
+        return RedirectResponse("/ui/", status_code=307)
 
 
 def create_app(settings: Settings | None = None, storage: StorageBackend | None = None) -> FastAPI:
@@ -99,6 +111,9 @@ def create_app(settings: Settings | None = None, storage: StorageBackend | None 
     async def handle_unexpected(_: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error", exc_info=exc)
         return _error(500, "internal_error", "an unexpected error occurred")
+
+    if settings.ui_enabled:
+        mount_ui(app)
 
     app.include_router(health.router)
     prefix = "/api/v1"

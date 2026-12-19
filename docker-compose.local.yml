@@ -1,0 +1,29 @@
+# Zero-cost, single-container setup for your own computer or home server.
+# SQLite + a Docker volume: no database server, no cloud account, nothing to pay for.
+#
+#   ./scripts/setup-local.sh                      # once: generates .env with fresh secrets
+#   docker compose -f docker-compose.local.yml up -d --build
+#   open http://localhost:8000
+#
+# By default it listens on this machine only (127.0.0.1). To reach it from other devices on
+# your network, change the port mapping to "8000:8000" (and put HTTPS in front if you expose it).
+services:
+  filevault:
+    build: .
+    image: filevault:local
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      FILEVAULT_ENVIRONMENT: production
+      FILEVAULT_PUBLIC_BASE_URL: ${FILEVAULT_PUBLIC_BASE_URL:-http://localhost:8000}
+      FILEVAULT_DOCS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      # Database + encrypted files. Back this up together with .env (the master keys!).
+      - filevault-data:/data
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  filevault-data:

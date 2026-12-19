@@ -11,14 +11,14 @@ services:
       FILEVAULT_DATABASE_URL: postgresql+psycopg://filevault:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/filevault
     ports:
       - "8000:8000"
-    volumes:
-      - blobs:/data
     depends_on:
       db:
         condition: service_healthy
     read_only: true
-    tmpfs:
-      - /tmp
+    volumes:
+      - blobs:/data
+      # Uploads are encrypted into a temp file before storing; keep that on disk, not in RAM.
+      - spool:/tmp
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
 
@@ -40,3 +40,4 @@ services:
 volumes:
   blobs:
   pgdata:
+  spool:

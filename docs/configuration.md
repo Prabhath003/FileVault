@@ -16,6 +16,7 @@ misconfiguration is caught immediately rather than at the first upload.
 | `FILEVAULT_LOG_JSON` | `true` | Emit JSON logs (recommended in production); `false` gives human-readable text. |
 | `FILEVAULT_PUBLIC_BASE_URL` | `http://localhost:8000` | External URL, used to build share links (`<url>/s/<token>`). |
 | `FILEVAULT_CORS_ORIGINS` | *(empty)* | Comma-separated allowed browser origins. Empty disables CORS. |
+| `FILEVAULT_UI_ENABLED` | `true` | Serve the bundled web UI at `/ui/` (and redirect `/` to it). |
 | `FILEVAULT_DOCS_ENABLED` | `true` | Serve `/docs`, `/redoc` and `/openapi.json`. Disable in production if not needed. |
 | `FILEVAULT_METRICS_ENABLED` | `true` | Serve Prometheus metrics at `/metrics`. Restrict at your proxy. |
 | `FILEVAULT_TRUSTED_PROXIES` | *(empty)* | Comma-separated proxy IPs (or `*`) whose `X-Forwarded-For` is trusted for client IPs. |

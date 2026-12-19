@@ -13,11 +13,23 @@ a single FastAPI service backed by SQLite/PostgreSQL and local disk or S3.
 - **Versioning & trash** — keep history (configurable cap), restore from trash, automatic expiry.
 - **Share links** — expiring, optional password, download limits, instant revocation; tokens stored only as hashes.
 - **Accounts** — Argon2id passwords, short-lived JWT access tokens, single-use rotating refresh tokens with reuse detection, per-user quotas, admin API and audit log.
+- **Web UI included** — sign in, browse folders, drag-and-drop upload, versions, trash and share links; no build step, no third-party assets.
+- **Free to run** — one Docker container with SQLite on your own machine; no cloud account needed ([guide](docs/local-setup.md)).
 - **Pluggable storage** — local filesystem or S3-compatible object store.
 - **Production ready** — health/readiness probes, Prometheus metrics, JSON logs with request IDs, security headers, rate limiting, Alembic migrations, non-root hardened container.
 - **Typed & tested** — `mypy --strict`, ruff, ≥ 90 % test coverage enforced in CI.
 
 ## Quick start
+
+**On your own computer, free (Docker + SQLite):**
+
+```bash
+git clone https://github.com/Prabhath003/FileVault && cd FileVault
+./scripts/setup-local.sh && docker compose -f docker-compose.local.yml up -d --build
+# open http://localhost:8000 and create the first (admin) account
+```
+
+**Production-style with PostgreSQL:**
 
 ```bash
 git clone https://github.com/Prabhath003/FileVault && cd FileVault
@@ -43,6 +55,8 @@ The first account you register becomes the administrator. Interactive API docs a
 
 | | |
 |---|---|
+| [Run it free locally](docs/local-setup.md) | Docker + SQLite on your own machine, backups |
+| [Web UI](docs/web-ui.md) | What the interface does, security notes |
 | [Getting started](docs/getting-started.md) | Install, first upload, CLI |
 | [Configuration](docs/configuration.md) | Every setting |
 | [API reference](docs/api.md) | Endpoints and error format |
