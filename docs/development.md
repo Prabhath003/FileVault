@@ -29,7 +29,7 @@ models and migrations drift.
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | PR, push to `main` | ruff, mypy, tests on 3.11–3.13, PostgreSQL migration check, `pip-audit`, wheel + Docker build with container smoke test |
+| `ci.yml` | PR, push to `main` | ruff, mypy, tests on 3.11–3.13, PostgreSQL migration check, headless-browser test of the web UI, `pip-audit`, wheel + Docker build with container smoke test |
 | `dependency-review.yml` | PR | Blocks PRs introducing vulnerable dependencies |
 | `pr-title.yml` | PR | Enforces Conventional Commit titles |
 | `docs.yml` | `docs/**` changes | Builds docs strictly; deploys to GitHub Pages from `main` |

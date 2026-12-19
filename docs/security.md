@@ -13,6 +13,7 @@
 | Stolen refresh token | Single-use rotation; replay revokes the entire session family |
 | Cross-user access | Every query is scoped to the owner; others get `404` |
 | Path traversal | Names/folders are normalised; storage keys are server-generated and validated |
+| XSS in the web UI | Strict same-origin CSP, no inline code/`innerHTML`, share tokens kept in the URL fragment |
 | Browser content sniffing / XSS via stored files | Downloads are always `application/octet-stream` attachments with `nosniff` and a locked-down CSP |
 | Header spoofing | `X-Forwarded-For` honoured only from `FILEVAULT_TRUSTED_PROXIES` |
 

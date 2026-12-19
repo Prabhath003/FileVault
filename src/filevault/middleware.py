@@ -25,6 +25,11 @@ SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
     "Cross-Origin-Resource-Policy": "same-origin",
 }
+# The bundled web UI is same-origin static files only: no inline code, no third parties.
+UI_CSP = (
+    "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+    "connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+)
 _QUIET_ROUTES = frozenset({"/healthz", "/readyz", "/metrics"})
 _REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 
@@ -46,6 +51,7 @@ class ObservabilityMiddleware:
         rid = incoming if _REQUEST_ID_RE.match(incoming) else uuid.uuid4().hex
         token = request_id_var.set(rid)
         https = scope.get("scheme") == "https"
+        is_ui = scope["path"] == "/ui" or scope["path"].startswith("/ui/")
         start = time.perf_counter()
         status = 500
 
@@ -56,6 +62,8 @@ class ObservabilityMiddleware:
                 headers = MutableHeaders(scope=message)
                 headers["X-Request-ID"] = rid
                 for key, value in SECURITY_HEADERS.items():
+                    if is_ui and key == "Content-Security-Policy":
+                        value = UI_CSP
                     headers.setdefault(key, value)
                 if https:
                     headers.setdefault(
@@ -67,7 +75,7 @@ class ObservabilityMiddleware:
             await self.app(scope, receive, send_wrapper)
         finally:
             elapsed = time.perf_counter() - start
-            route = getattr(scope.get("route"), "path", "unmatched")
+            route = "/ui" if is_ui else getattr(scope.get("route"), "path", "unmatched")
             method = scope["method"]
             REQUESTS.labels(method, route, str(status)).inc()
             LATENCY.labels(method, route).observe(elapsed)

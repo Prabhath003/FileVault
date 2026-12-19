@@ -97,6 +97,25 @@ jobs:
           assert not diff, diff
           PY
 
+  ui-e2e:
+    name: Web UI (browser)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv sync --locked --all-extras --no-dev
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright and Chromium
+        run: |
+          npm install --no-save --no-package-lock --prefix /tmp/pw playwright
+          /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
+      - name: Drive the UI end to end
+        run: PATH="$PWD/.venv/bin:$PATH" NODE_PATH=/tmp/pw/node_modules tests/e2e/run.sh
+
   security:
     name: Dependency audit
     runs-on: ubuntu-latest
@@ -145,7 +164,7 @@ jobs:
   all-green:
     name: CI passed
     if: always()
-    needs: [lint, test, migrations-postgres, security, package]
+    needs: [lint, test, migrations-postgres, ui-e2e, security, package]
     runs-on: ubuntu-latest
     steps:
       - run: |

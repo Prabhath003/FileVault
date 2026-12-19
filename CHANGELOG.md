@@ -6,12 +6,17 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Bundled web UI at `/ui/` (sign in, folders, drag-and-drop upload with progress, download, versions, rename/move, trash, share links, quota) and a public share page; no build step and no third-party assets. Disable with `FILEVAULT_UI_ENABLED=false`.
+- `docker-compose.local.yml` and `scripts/setup-local.sh`: a zero-cost, single-container SQLite deployment for your own machine.
+- Browser end-to-end test (`tests/e2e`, run in CI).
 - `filevault prune` and `FILEVAULT_AUDIT_RETENTION_DAYS` to bound refresh-token and audit tables.
 - `FILEVAULT_DATABASE_POOL_SIZE` / `FILEVAULT_DATABASE_MAX_OVERFLOW`.
 - Composite index for file listings and an index on refresh-token expiry (migration `0002`).
 - `uv.lock` and a hash-pinned `requirements.txt`; CI verifies they are current and audits them.
 
 ### Changed
+- The UI is served with its own strict Content-Security-Policy (same-origin scripts/styles only); the API keeps `default-src 'none'`.
+- Production compose no longer mounts `/tmp` as RAM-backed tmpfs (large uploads are spooled there); it uses a volume.
 - Request middleware is now pure ASGI (no buffering of streamed downloads).
 - Failed uploads remove the stored blob; concurrent version uploads return `409 conflict`.
 - Docker image installs dependencies with `--require-hashes`.
