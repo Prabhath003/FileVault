@@ -830,7 +830,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "filevault", extras = ["s3", "postgres"], marker = "extra == 'all'" },
     { name = "prometheus-client", specifier = ">=0.20" },
-    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.1" },
+    { name = "psycopg", extras = ["binary"], marker = "extra == 'postgres'", specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2.7" },
     { name = "pydantic-settings", specifier = ">=2.3" },
     { name = "pyjwt", specifier = ">=2.8" },
