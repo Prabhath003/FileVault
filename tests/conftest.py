@@ -31,6 +31,25 @@ def make_settings(tmp_path: Path, **overrides: object) -> Settings:
     return Settings(_env_file=None, **values)  # type: ignore[arg-type]
 
 
+@pytest.fixture(autouse=True)
+def _dispose_containers(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Close every engine a test creates so SQLite connections never leak between tests."""
+    from filevault.container import Container
+
+    created: list[Container] = []
+    original = Container.build.__func__  # type: ignore[attr-defined]
+
+    def tracking(cls: type[Container], *args: object, **kwargs: object) -> Container:
+        container = original(cls, *args, **kwargs)
+        created.append(container)
+        return container
+
+    monkeypatch.setattr(Container, "build", classmethod(tracking))
+    yield
+    for container in created:
+        container.db.dispose()
+
+
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
     return make_settings(tmp_path)

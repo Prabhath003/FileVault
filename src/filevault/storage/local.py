@@ -8,7 +8,6 @@ import shutil
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
-from typing import BinaryIO
 
 from filevault.storage.base import BlobNotFoundError, StorageBackend
 
@@ -47,14 +46,17 @@ class LocalStorage(StorageBackend):
 
     def open(self, key: str, chunk_size: int = 1024 * 1024) -> Iterator[bytes]:
         path = self._path(key)
-        try:
-            handle = path.open("rb")
-        except FileNotFoundError as exc:
-            raise BlobNotFoundError(key) from exc
-        return self._iterate(handle, chunk_size)
+        if not path.is_file():
+            raise BlobNotFoundError(key)
+        return self._iterate(key, path, chunk_size)
 
     @staticmethod
-    def _iterate(handle: BinaryIO, chunk_size: int) -> Iterator[bytes]:
+    def _iterate(key: str, path: Path, chunk_size: int) -> Iterator[bytes]:
+        # Opened lazily so an iterator that is never consumed cannot leak a descriptor.
+        try:
+            handle = path.open("rb")
+        except FileNotFoundError as exc:  # removed between the existence check and now
+            raise BlobNotFoundError(key) from exc
         with handle:
             while chunk := handle.read(chunk_size):
                 yield chunk

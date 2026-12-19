@@ -5,6 +5,8 @@ from __future__ import annotations
 import base64
 import os
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -16,10 +18,16 @@ from filevault.container import Container
 app = typer.Typer(help="FileVault administration CLI.", no_args_is_help=True, add_completion=False)
 
 
-def _container() -> Container:
+@contextmanager
+def _container() -> Iterator[Container]:
+    """Build the application container and always release its database connections."""
     from filevault.config import get_settings
 
-    return Container.build(get_settings())
+    container = Container.build(get_settings())
+    try:
+        yield container
+    finally:
+        container.db.dispose()
 
 
 @app.command()
@@ -79,10 +87,10 @@ def rotate_keys() -> None:
     """Re-wrap all data keys under the active master key (file contents are untouched)."""
     from filevault.services.files import FileService
 
-    c = _container()
-    with c.db.session() as session:
+    with _container() as c, c.db.session() as session:
         count = FileService(c).rotate_keys(session)
-    typer.echo(f"re-wrapped {count} data key(s) under {c.keyring.active_key_id!r}")
+        active = c.keyring.active_key_id
+    typer.echo(f"re-wrapped {count} data key(s) under {active!r}")
 
 
 @app.command()
@@ -92,8 +100,7 @@ def verify(
     """Decrypt stored files and verify their checksums."""
     from filevault.services.files import FileService
 
-    c = _container()
-    with c.db.session() as session:
+    with _container() as c, c.db.session() as session:
         problems = FileService(c).verify_integrity(session, limit=limit)
     for problem in problems:
         typer.echo(f"PROBLEM {problem}", err=True)
@@ -107,8 +114,7 @@ def purge_trash() -> None:
     """Permanently delete files whose trash retention period has elapsed."""
     from filevault.services.files import FileService
 
-    c = _container()
-    with c.db.session() as session:
+    with _container() as c, c.db.session() as session:
         count = FileService(c).purge_expired_trash(session)
     typer.echo(f"purged {count} file(s)")
 
@@ -124,8 +130,7 @@ def create_admin(
     from filevault.models import User
     from filevault.services.auth import AuthService, normalize_email
 
-    c = _container()
-    with c.db.session() as session:
+    with _container() as c, c.db.session() as session:
         existing = session.scalar(select(User).where(User.email == normalize_email(email)))
         if existing:
             existing.is_admin = True

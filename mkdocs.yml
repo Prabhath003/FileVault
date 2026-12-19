@@ -1,0 +1,22 @@
+site_name: FileVault
+site_description: Self-hosted, encrypted file storage service
+repo_url: https://github.com/Prabhath003/FileVault
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  features: [navigation.sections, content.code.copy, content.action.edit]
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - Configuration: configuration.md
+  - API reference: api.md
+  - Architecture: architecture.md
+  - Security: security.md
+  - Operations: operations.md
+  - Development: development.md

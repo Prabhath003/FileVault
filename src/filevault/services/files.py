@@ -238,13 +238,18 @@ class FileService:
 
     @staticmethod
     def _decrypt(
-        data_key: bytes, ciphertext: Iterable[bytes], version: FileVersion
+        data_key: bytes, ciphertext: Iterator[bytes], version: FileVersion
     ) -> Iterator[bytes]:
         try:
             yield from decrypt_stream(data_key, ciphertext)
         except CryptoError as exc:
             log.error("integrity failure", extra={"version_id": version.id, "error": str(exc)})
             raise StreamCorruptedError(version.id) from exc
+        finally:
+            # Release the storage handle deterministically, also on abort or client disconnect.
+            close = getattr(ciphertext, "close", None)
+            if close is not None:
+                close()
 
     def version_of(self, file: File, number: int | None) -> FileVersion:
         if number is None:

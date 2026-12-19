@@ -48,3 +48,13 @@ def test_export_openapi(tmp_path: Path) -> None:
     out = tmp_path / "o.json"
     assert runner.invoke(app, ["export-openapi", "--output", str(out)]).exit_code == 0
     assert '"/api/v1/files"' in out.read_text()
+
+
+def test_migrate_creates_missing_sqlite_directory(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    nested = tmp_path / "does" / "not" / "exist" / "fv.db"
+    monkeypatch.setenv("FILEVAULT_DATABASE_URL", f"sqlite:///{nested}")
+    get_settings.cache_clear()
+    assert runner.invoke(app, ["migrate"]).exit_code == 0
+    assert nested.exists()
