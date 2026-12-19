@@ -30,11 +30,12 @@ models and migrations drift.
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `ci.yml` | PR, push to `main` | ruff, mypy, tests on 3.11–3.13, PostgreSQL migration check, `pip-audit`, wheel + Docker build with container smoke test |
-| `codeql.yml` | PR, push, weekly | Static security analysis |
 | `dependency-review.yml` | PR | Blocks PRs introducing vulnerable dependencies |
 | `pr-title.yml` | PR | Enforces Conventional Commit titles |
 | `docs.yml` | `docs/**` changes | Builds docs strictly; deploys to GitHub Pages from `main` |
 | `release.yml` | tag `vX.Y.Z` | Verifies version + changelog, tests, builds, publishes multi-arch image to GHCR with provenance, creates the GitHub release; optional PyPI |
+
+CodeQL code scanning is provided by GitHub's *default setup* (Settings → Code security), so there is no CodeQL workflow in the repository; the two cannot be enabled together.
 
 ### Recommended branch protection for `main`
 

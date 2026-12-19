@@ -28,4 +28,4 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - `filevault` CLI (serve, migrate, create-admin, generate keys, verify, purge-trash, export-openapi).
 - Health/readiness endpoints, Prometheus metrics, structured JSON logging, security headers, rate limiting.
 - Alembic migrations, Dockerfile (non-root), docker-compose with PostgreSQL.
-- CI (lint, types, tests on Python 3.11–3.13, PostgreSQL migration check, dependency audit, image build), CodeQL, release automation, documentation site.
+- CI (lint, types, tests on Python 3.11–3.13, PostgreSQL migration check, dependency audit, image build), release automation, documentation site.
