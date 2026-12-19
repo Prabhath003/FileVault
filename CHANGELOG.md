@@ -1,0 +1,31 @@
+# Changelog
+
+All notable changes are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
+and the project adheres to [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+### Added
+- `filevault prune` and `FILEVAULT_AUDIT_RETENTION_DAYS` to bound refresh-token and audit tables.
+- `FILEVAULT_DATABASE_POOL_SIZE` / `FILEVAULT_DATABASE_MAX_OVERFLOW`.
+- Composite index for file listings and an index on refresh-token expiry (migration `0002`).
+- `uv.lock` and a hash-pinned `requirements.txt`; CI verifies they are current and audits them.
+
+### Changed
+- Request middleware is now pure ASGI (no buffering of streamed downloads).
+- Failed uploads remove the stored blob; concurrent version uploads return `409 conflict`.
+- Docker image installs dependencies with `--require-hashes`.
+
+## [1.0.0] - 2026-12-19
+
+### Added
+- Encrypted file storage API: upload, download, rename/move, folders, search, pagination.
+- Envelope encryption (per-version AES-256-GCM data keys, chunked streaming format, wrapped by rotatable master keys) and `filevault rotate-keys`.
+- File versioning with automatic pruning, trash/restore/purge and retention-based cleanup.
+- Share links with expiry, password, download limits and revocation.
+- Accounts with Argon2id hashing, JWT access tokens, rotating single-use refresh tokens with reuse detection, quotas, admin API and audit log.
+- Local filesystem and S3-compatible storage backends.
+- `filevault` CLI (serve, migrate, create-admin, generate keys, verify, purge-trash, export-openapi).
+- Health/readiness endpoints, Prometheus metrics, structured JSON logging, security headers, rate limiting.
+- Alembic migrations, Dockerfile (non-root), docker-compose with PostgreSQL.
+- CI (lint, types, tests on Python 3.11–3.13, PostgreSQL migration check, dependency audit, image build), release automation, documentation site.

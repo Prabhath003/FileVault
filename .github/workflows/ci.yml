@@ -1,0 +1,152 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FILEVAULT_LOG_JSON: "false"
+
+jobs:
+  lint:
+    name: Lint & types
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - name: Lockfile and pinned requirements are up to date
+        run: |
+          uv lock --check
+          uv export --no-dev --all-extras --no-emit-project --format requirements-txt -o /tmp/req.txt
+          diff <(grep -v '^#' /tmp/req.txt) <(grep -v '^#' requirements.txt) || { echo "run: make lock"; exit 1; }
+      - run: uv sync --locked --all-extras
+      - run: uv run --no-sync ruff check .
+      - run: uv run --no-sync ruff format --check .
+      - run: uv run --no-sync mypy
+
+  test:
+    name: Tests (py${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+          python-version: ${{ matrix.python }}
+      - run: uv sync --locked --all-extras
+      - run: uv run --no-sync pytest --cov --cov-report=xml --cov-report=term-missing
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: coverage
+          path: coverage.xml
+
+  migrations-postgres:
+    name: Migrations (PostgreSQL)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: filevault
+          POSTGRES_PASSWORD: filevault
+          POSTGRES_DB: filevault
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U filevault" --health-interval 5s
+          --health-timeout 3s --health-retries 10
+    env:
+      FILEVAULT_DATABASE_URL: postgresql+psycopg://filevault:filevault@localhost:5432/filevault
+      FILEVAULT_SECRET_KEY: ci-only-secret-key-ci-only-secret-key-0123456789
+      FILEVAULT_MASTER_KEYS: "k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --locked --all-extras --no-dev
+      - name: Upgrade to head
+        run: uv run --no-sync filevault migrate
+      - name: Downgrade to base and upgrade again
+        run: |
+          uv run --no-sync python -c "from alembic import command; from filevault.migrate import alembic_config; c=alembic_config(); command.downgrade(c,'base'); command.upgrade(c,'head')"
+      - name: Models match migrations (no drift)
+        run: |
+          uv run --no-sync python - <<'PY'
+          from alembic.autogenerate import compare_metadata
+          from alembic.migration import MigrationContext
+          from sqlalchemy import create_engine
+          from filevault import models  # noqa: F401
+          from filevault.config import get_settings
+          from filevault.db import Base
+          with create_engine(get_settings().database_url).connect() as conn:
+              diff = compare_metadata(MigrationContext.configure(conn), Base.metadata)
+          assert not diff, diff
+          PY
+
+  security:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - name: Audit the hash-pinned runtime dependency set
+        run: uvx pip-audit --require-hashes --disable-pip -r requirements.txt
+
+  package:
+    name: Build package & image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv build
+      - run: uvx twine check dist/*
+      - name: Install built wheel and run CLI
+        run: |
+          uv venv /tmp/wheel-venv && uv pip install --python /tmp/wheel-venv/bin/python dist/*.whl
+          /tmp/wheel-venv/bin/filevault version
+          /tmp/wheel-venv/bin/filevault generate-key
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: filevault:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Container smoke test
+        run: |
+          docker run -d --name fv -p 8000:8000 \
+            -e FILEVAULT_SECRET_KEY=ci-only-secret-key-ci-only-secret-key-0123456789 \
+            -e FILEVAULT_MASTER_KEYS="k1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" \
+            filevault:ci
+          for i in $(seq 1 30); do curl -fs localhost:8000/readyz && break || sleep 1; done
+          curl -fs localhost:8000/readyz
+          docker logs fv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  all-green:
+    name: CI passed
+    if: always()
+    needs: [lint, test, migrations-postgres, security, package]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          [ "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}" = "false" ]
