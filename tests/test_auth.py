@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-import time
-
 from fastapi.testclient import TestClient
 
 from filevault.config import Settings
@@ -173,13 +171,28 @@ def test_auth_rate_limit(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert codes[3:] == [429, 429]
 
 
-def test_expired_access_token(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    from filevault.app import create_app
+def test_expired_access_token(client: TestClient, admin: dict[str, str]) -> None:
+    """Deterministic: mint a correctly signed token whose expiry is already in the past."""
+    from datetime import UTC, datetime, timedelta
 
-    app = create_app(make_settings(tmp_path, access_token_ttl_seconds=1))
-    app.state.container.db.create_all()
-    with TestClient(app) as c:
-        headers = register(c, "t@example.com")
-        assert c.get(f"{API}/auth/me", headers=headers).status_code == 200
-        time.sleep(2.1)
-        assert c.get(f"{API}/auth/me", headers=headers).status_code == 401
+    import jwt
+
+    container = client.app.state.container  # type: ignore[attr-defined]
+    user_id = client.get(f"{API}/auth/me", headers=admin).json()["id"]
+    now = datetime.now(UTC)
+    token = jwt.encode(
+        {
+            "iss": "filevault",
+            "sub": user_id,
+            "typ": "access",
+            "jti": "x",
+            "iat": now - timedelta(hours=2),
+            "exp": now - timedelta(hours=1),
+        },
+        container.settings.secret_key.get_secret_value(),
+        algorithm=container.settings.jwt_algorithm,
+    )
+    assert (
+        client.get(f"{API}/auth/me", headers={"Authorization": f"Bearer {token}"}).status_code
+        == 401
+    )
