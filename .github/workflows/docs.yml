@@ -2,10 +2,10 @@ name: Docs
 
 on:
   pull_request:
-    paths: ["docs/**", "mkdocs.yml", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**"]
+    paths: ["docs/**", "mkdocs.yml", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**", ".github/workflows/docs.yml"]
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "README.md", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**"]
+    paths: ["docs/**", "mkdocs.yml", "README.md", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:
