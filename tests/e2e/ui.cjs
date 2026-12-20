@@ -3,6 +3,8 @@ const { chromium } = require('playwright');
 const fs = require('fs');
 const dir = process.argv[2];
 const base = process.env.FILEVAULT_E2E_URL || 'http://127.0.0.1:8770';
+// FILEVAULT_E2E_MODE=demo drives the browser-only GitHub Pages demo (tests/e2e/run-demo.sh).
+const demo = process.env.FILEVAULT_E2E_MODE === 'demo';
 const log = (m) => console.log('✔', m);
 const problems = [];
 (async () => {
@@ -12,10 +14,17 @@ const problems = [];
   page.on('console', (m) => { if (['error','warning'].includes(m.type())) problems.push(`console ${m.type()}: ${m.text()}`); });
   page.on('pageerror', (e) => problems.push('pageerror: ' + e.message));
 
-  await page.goto(base + '/');
-  await page.waitForURL('**/ui/');
-  await page.waitForSelector('#auth:not([hidden])');
-  log('/ redirects to /ui/ and shows the sign-in screen');
+  if (demo) {
+    await page.goto(base);
+    await page.waitForSelector('.demo-banner');
+    await page.waitForSelector('#auth:not([hidden])');
+    log('demo page loads with its banner and shows the sign-in screen');
+  } else {
+    await page.goto(base + '/');
+    await page.waitForURL('**/ui/');
+    await page.waitForSelector('#auth:not([hidden])');
+    log('/ redirects to /ui/ and shows the sign-in screen');
+  }
 
   await page.click('#tab-register');
   await page.fill('#email', 'me@example.com');
@@ -64,7 +73,9 @@ const problems = [];
   log('share link created: ' + link.replace(/#.*/, '#<token>'));
   await page.click('dialog button:has-text("Close")');
 
-  const ctx2 = await browser.newContext({ acceptDownloads: true });
+  // Real server: a separate, signed-out browser context. Demo: the data lives in this browser
+  // profile's IndexedDB, so use a new page of the same context (it still has no session).
+  const ctx2 = demo ? ctx : await browser.newContext({ acceptDownloads: true });
   const pub = await ctx2.newPage();
   pub.on('pageerror', (e) => problems.push('public pageerror: ' + e.message));
   await pub.goto(link);
@@ -94,6 +105,19 @@ const problems = [];
   log('session restored after reload');
   await page.click('#logout'); await page.waitForSelector('#auth:not([hidden])');
   log('signed out');
+
+  if (demo) {
+    page.once('dialog', (d) => d.accept());
+    await page.click('#demo-reset');
+    await page.waitForSelector('#auth:not([hidden])');
+    await page.click('#tab-register');
+    await page.fill('#email', 'me@example.com');
+    await page.fill('#password', 'Correct-Horse-9');
+    await page.click('#auth-submit');
+    await page.waitForSelector('#app:not([hidden])');
+    await page.waitForSelector('#listing .empty');
+    log('Reset demo data wipes accounts and files (same email registers again, list is empty)');
+  }
 
   await browser.close();
   console.log(problems.length ? 'BROWSER PROBLEMS:\n' + problems.join('\n') : '✔ no console errors / CSP violations');

@@ -9,4 +9,4 @@ Self-hosted, encrypted file storage with versioning, sharing and quotas.
 * **Pluggable storage** — local disk or S3-compatible object storage.
 * **Operable** — health/readiness probes, Prometheus metrics, structured logs, migrations, CLI.
 
-Start with [Getting started](getting-started.md).
+Start with [Getting started](getting-started.md), or try the [browser-only demo](browser-demo.md) (no install, no server).

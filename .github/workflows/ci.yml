@@ -115,6 +115,8 @@ jobs:
           /tmp/pw/node_modules/.bin/playwright install --with-deps chromium
       - name: Drive the UI end to end
         run: PATH="$PWD/.venv/bin:$PATH" NODE_PATH=/tmp/pw/node_modules tests/e2e/run.sh
+      - name: Drive the browser-only GitHub Pages demo end to end
+        run: NODE_PATH=/tmp/pw/node_modules tests/e2e/run-demo.sh
 
   security:
     name: Dependency audit

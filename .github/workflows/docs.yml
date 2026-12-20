@@ -2,10 +2,10 @@ name: Docs
 
 on:
   pull_request:
-    paths: ["docs/**", "mkdocs.yml"]
+    paths: ["docs/**", "mkdocs.yml", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**"]
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "README.md"]
+    paths: ["docs/**", "mkdocs.yml", "README.md", "demo/**", "scripts/build_demo.py", "src/filevault/web/static/**"]
   workflow_dispatch:
 
 permissions:
@@ -19,6 +19,8 @@ jobs:
       - uses: astral-sh/setup-uv@v5
       - run: uv sync --locked --only-group docs
       - run: uv run --no-sync mkdocs build --strict
+      # The browser-only demo (the real UI + an in-browser API) is served at <site>/demo/.
+      - run: python3 scripts/build_demo.py site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
