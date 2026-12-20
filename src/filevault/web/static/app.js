@@ -147,7 +147,11 @@ async function refreshUser() {
 }
 
 // ----------------------------------------------------------------------------- listing
+// Several things can trigger a reload (typing, uploads, tab switches) and responses can arrive out
+// of order. Only the most recent request may render, so an older, slower one never paints a stale list.
+let loadSeq = 0;
 async function load() {
+  const seq = ++loadSeq;
   const params = new URLSearchParams({ limit: PAGE_SIZE, offset: state.offset });
   if (state.view === "trash") params.set("trashed", "true");
   else if (state.query) params.set("q", state.query);
@@ -159,10 +163,11 @@ async function load() {
         ? apiJson(`/files/folders?folder=${encodeURIComponent(state.folder)}`)
         : Promise.resolve({ subfolders: [] }),
     ]);
+    if (seq !== loadSeq) return; // superseded by a newer load
     renderCrumbs();
     renderListing(page, folders.subfolders);
   } catch (err) {
-    toast(err.message, true);
+    if (seq === loadSeq) toast(err.message, true);
   }
 }
 
