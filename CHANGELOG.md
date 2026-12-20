@@ -16,6 +16,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - `uv.lock` and a hash-pinned `requirements.txt`; CI verifies they are current and audits them.
 
 ### Changed
+- The Docs workflow also runs when `.github/workflows/docs.yml` itself changes, so action bumps in the Pages deploy path are tested before they land on `main`.
 - Share links created in the UI are now relative to the current page instead of `location.origin/ui/…`.
 - The UI is served with its own strict Content-Security-Policy (same-origin scripts/styles only); the API keeps `default-src 'none'`.
 - Production compose no longer mounts `/tmp` as RAM-backed tmpfs (large uploads are spooled there); it uses a volume.
