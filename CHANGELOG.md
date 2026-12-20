@@ -5,8 +5,16 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-20
+
+Patch release: one web UI fix and two release-pipeline updates. No API, configuration, database or
+storage-format changes.
+
 ### Fixed
 - Web UI: an older, slower list response could overwrite a newer one and show a stale file list; only the latest request now renders.
+
+### Changed
+- Release workflow uses `docker/setup-buildx-action` v4 and `docker/metadata-action` v6.
 
 ## [1.1.0] - 2026-12-20
 
