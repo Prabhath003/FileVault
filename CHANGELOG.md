@@ -6,6 +6,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `docs/project-setup.md` (repository settings checklist, auto-deleting merged branches) and a reusable `browser-demo` skill under `.claude/skills/`.
 - Browser-only demo of the web UI on GitHub Pages (`/demo/`): the unmodified UI plus `demo/demo-api.js`, an in-browser API on IndexedDB and WebCrypto. Built by `scripts/build_demo.py` in the docs workflow and tested end to end in CI (`tests/e2e/run-demo.sh`).
 - Bundled web UI at `/ui/` (sign in, folders, drag-and-drop upload with progress, download, versions, rename/move, trash, share links, quota) and a public share page; no build step and no third-party assets. Disable with `FILEVAULT_UI_ENABLED=false`.
 - `docker-compose.local.yml` and `scripts/setup-local.sh`: a zero-cost, single-container SQLite deployment for your own machine.

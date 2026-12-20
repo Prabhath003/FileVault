@@ -66,6 +66,7 @@ The first account you register becomes the administrator. Interactive API docs a
 | [Security](docs/security.md) | Threat model and hardening checklist |
 | [Operations](docs/operations.md) | Proxy, backups, upgrades, monitoring |
 | [Development](docs/development.md) | Local setup, CI/CD, releasing |
+| [Project setup playbook](docs/project-setup.md) | Repo settings (auto-delete branches, protection), reusable demo skill |
 
 ## Development
 
