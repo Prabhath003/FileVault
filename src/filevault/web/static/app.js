@@ -340,7 +340,7 @@ async function openShare(file) {
             max_downloads: limit.value ? Number(limit.value) : null,
             password: password.value || null,
           } });
-          const pageLink = `${location.origin}/ui/share.html#${share.token}`;
+          const pageLink = new URL(`share.html#${share.token}`, location.href).href; // relative: works under /ui/ and in the Pages demo
           result.replaceChildren(
             h("p", {}, "Share link (shown once — copy it now):"),
             h("div", { class: "secret" }, pageLink),

@@ -16,6 +16,7 @@ nav:
   - Getting started: getting-started.md
   - Run it free on your machine: local-setup.md
   - Web UI: web-ui.md
+  - Browser-only demo: browser-demo.md
   - Configuration: configuration.md
   - API reference: api.md
   - Architecture: architecture.md

@@ -14,6 +14,7 @@ a single FastAPI service backed by SQLite/PostgreSQL and local disk or S3.
 - **Share links** — expiring, optional password, download limits, instant revocation; tokens stored only as hashes.
 - **Accounts** — Argon2id passwords, short-lived JWT access tokens, single-use rotating refresh tokens with reuse detection, per-user quotas, admin API and audit log.
 - **Web UI included** — sign in, browse folders, drag-and-drop upload, versions, trash and share links; no build step, no third-party assets.
+- **Live demo** — [try the UI in your browser](https://prabhath003.github.io/FileVault/demo/); runs entirely client-side on GitHub Pages ([how](docs/browser-demo.md)).
 - **Free to run** — one Docker container with SQLite on your own machine; no cloud account needed ([guide](docs/local-setup.md)).
 - **Pluggable storage** — local filesystem or S3-compatible object store.
 - **Production ready** — health/readiness probes, Prometheus metrics, JSON logs with request IDs, security headers, rate limiting, Alembic migrations, non-root hardened container.
@@ -57,6 +58,7 @@ The first account you register becomes the administrator. Interactive API docs a
 |---|---|
 | [Run it free locally](docs/local-setup.md) | Docker + SQLite on your own machine, backups |
 | [Web UI](docs/web-ui.md) | What the interface does, security notes |
+| [Browser-only demo](docs/browser-demo.md) | Try it with no server; how it works and its limits |
 | [Getting started](docs/getting-started.md) | Install, first upload, CLI |
 | [Configuration](docs/configuration.md) | Every setting |
 | [API reference](docs/api.md) | Endpoints and error format |

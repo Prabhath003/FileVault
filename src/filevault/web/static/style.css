@@ -59,3 +59,12 @@ dialog .row { display: flex; gap: .5rem; justify-content: flex-end; margin-top: 
 .toast.err { background: var(--danger); color: #fff; }
 .list { list-style: none; padding: 0; margin: 0; }
 .list li { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
+
+/* Banner shown only by the browser-only demo build (scripts/build_demo.py). */
+.demo-banner {
+  display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center;
+  padding: .6rem 1rem; background: #fff7e0; color: #4a3b00; border-bottom: 1px solid #f0d98a; font-size: .875rem;
+}
+.demo-banner strong { white-space: nowrap; }
+.demo-banner .spacer { flex: 1; }
+.demo-banner a { color: inherit; }

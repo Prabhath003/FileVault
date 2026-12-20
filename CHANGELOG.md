@@ -6,6 +6,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- Browser-only demo of the web UI on GitHub Pages (`/demo/`): the unmodified UI plus `demo/demo-api.js`, an in-browser API on IndexedDB and WebCrypto. Built by `scripts/build_demo.py` in the docs workflow and tested end to end in CI (`tests/e2e/run-demo.sh`).
 - Bundled web UI at `/ui/` (sign in, folders, drag-and-drop upload with progress, download, versions, rename/move, trash, share links, quota) and a public share page; no build step and no third-party assets. Disable with `FILEVAULT_UI_ENABLED=false`.
 - `docker-compose.local.yml` and `scripts/setup-local.sh`: a zero-cost, single-container SQLite deployment for your own machine.
 - Browser end-to-end test (`tests/e2e`, run in CI).
@@ -15,6 +16,7 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 - `uv.lock` and a hash-pinned `requirements.txt`; CI verifies they are current and audits them.
 
 ### Changed
+- Share links created in the UI are now relative to the current page instead of `location.origin/ui/…`.
 - The UI is served with its own strict Content-Security-Policy (same-origin scripts/styles only); the API keeps `default-src 'none'`.
 - Production compose no longer mounts `/tmp` as RAM-backed tmpfs (large uploads are spooled there); it uses a volume.
 - Request middleware is now pure ASGI (no buffering of streamed downloads).
