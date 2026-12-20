@@ -21,7 +21,7 @@ jobs:
       - run: uv run --no-sync mkdocs build --strict
       # The browser-only demo (the real UI + an in-browser API) is served at <site>/demo/.
       - run: python3 scripts/build_demo.py site
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: site
 
