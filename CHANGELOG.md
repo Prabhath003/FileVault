@@ -5,6 +5,12 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-20
+
+FileVault gains a web interface, a zero-cost way to run it on your own machine, and a browser-only
+demo on GitHub Pages. No API, configuration or storage-format breaking changes; database migration
+`0002` adds two indexes (run `filevault migrate`).
+
 ### Added
 - `docs/project-setup.md` (repository settings checklist, auto-deleting merged branches) and a reusable `browser-demo` skill under `.claude/skills/`.
 - Browser-only demo of the web UI on GitHub Pages (`/demo/`): the unmodified UI plus `demo/demo-api.js`, an in-browser API on IndexedDB and WebCrypto. Built by `scripts/build_demo.py` in the docs workflow and tested end to end in CI (`tests/e2e/run-demo.sh`).
