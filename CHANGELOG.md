@@ -5,6 +5,9 @@ and the project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Web UI: an older, slower list response could overwrite a newer one and show a stale file list; only the latest request now renders.
+
 ## [1.1.0] - 2026-12-20
 
 FileVault gains a web interface, a zero-cost way to run it on your own machine, and a browser-only
