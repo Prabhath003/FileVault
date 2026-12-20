@@ -90,7 +90,8 @@ const problems = [];
 
   // trash / restore / purge
   await page.locator('tr:has-text("hello.txt") button:has-text("Trash")').first().click();
-  await page.waitForFunction(() => !document.querySelector('td.name')?.textContent.startsWith('hello.txt'));
+  // The Home view lists the "projects" folder first, so check that this very row is gone.
+  await page.waitForSelector('td.name:has-text("hello.txt")', { state: 'detached' });
   await page.click('#view-trash'); await page.waitForSelector('td.name:has-text("hello.txt")');
   log('moved to trash and visible in Trash view');
   await page.click('button:has-text("Restore")'); await page.waitForSelector('#listing .empty');
