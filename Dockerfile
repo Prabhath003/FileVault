@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 PYTHONDONTWRITEBYTECODE=1
 WORKDIR /build
 RUN python -m venv /opt/venv
@@ -12,7 +12,7 @@ COPY src ./src
 COPY migrations ./migrations
 RUN pip install --no-cache-dir --no-deps .
 
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 ARG VERSION=dev
 LABEL org.opencontainers.image.title="FileVault" \
       org.opencontainers.image.description="Self-hosted encrypted file storage" \
